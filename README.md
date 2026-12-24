@@ -1,6 +1,6 @@
 # Deep Mining Company
 
-A Thai / English 2D mining and factory layout prototype built with Phaser 3 and TypeScript. The language switch remembers your preference. Ore and machine layouts last for the current session. Machines demonstrate routing visually. Production, power simulation and trading are planned.
+[Play Deep Mining Company](https://deep-mining-company.vercel.app/) in Thai or English. Mine ore, sell it, hire a crew, connect drills to the lift and upgrade power and capacity. Production uses a continuous income rate based on connected machines. Progress is saved in this browser. The offline file has a separate save.
 
 ## Run
 
@@ -10,4 +10,4 @@ Click or tap ore to mine. A and D move, W and S change floors, Space mines, F fo
 
 ## วิธีเล่น
 
-แตะพื้นเพื่อเดิน แตะแร่เพื่อขุด ลากจอเพื่อสำรวจ กดสร้างเพื่อทดลองจัดเครื่องจักร เลือกปุ่ม ? เพื่อดูวิธีควบคุมทั้งหมด สลับภาษาได้โดยไม่ต้องเริ่มเกมใหม่
+แตะภารกิจแรกเพื่อขุดทอง รับรางวัล ขายที่คลัง แล้วจ้างทีมเพื่อเปิดสายการผลิต รายได้ออฟไลน์สะสมได้สูงสุด 8 ชั่วโมงต่อครั้ง กดแถบไฟเพื่อดูคอขวดหรือคืนผังเดิม

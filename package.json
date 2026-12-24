@@ -1,4 +1,5 @@
 {
+  "type":"module",
   "dependencies": {
     "phaser": "^3.90.0",
     "playwright": "^1.56.1",
@@ -9,6 +10,6 @@
     "build": "tsc && node build.mjs",
     "dev": "vite",
     "web": "tsc && vite build --outDir dist/web",
-    "test": "node test.mjs"
+    "test": "node economy.test.mjs && node test.mjs && node layout.test.mjs"
   }
 }
