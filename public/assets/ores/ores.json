@@ -1,0 +1,11 @@
+{
+  "frames": {
+    "stone": {"frame":{"x":51,"y":46,"w":430,"h":427},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":430,"h":427},"sourceSize":{"w":430,"h":427}},
+    "coal": {"frame":{"x":552,"y":46,"w":430,"h":427},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":430,"h":427},"sourceSize":{"w":430,"h":427}},
+    "copper": {"frame":{"x":1052,"y":46,"w":432,"h":427},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":432,"h":427},"sourceSize":{"w":432,"h":427}},
+    "iron": {"frame":{"x":51,"y":545,"w":430,"h":428},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":430,"h":428},"sourceSize":{"w":430,"h":428}},
+    "gold": {"frame":{"x":552,"y":545,"w":430,"h":428},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":430,"h":428},"sourceSize":{"w":430,"h":428}},
+    "diamond": {"frame":{"x":1053,"y":545,"w":431,"h":428},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":431,"h":428},"sourceSize":{"w":431,"h":428}}
+  },
+  "meta": {"image":"ores.png","size":{"w":1536,"h":1024},"scale":"1"}
+}

@@ -1,0 +1,132 @@
+{
+ "frames": {
+  "mine": {
+   "frame": {
+    "x": 59,
+    "y": 119,
+    "w": 420,
+    "h": 358
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 358
+   },
+   "sourceSize": {
+    "w": 420,
+    "h": 358
+   }
+  },
+  "crew": {
+   "frame": {
+    "x": 548,
+    "y": 118,
+    "w": 420,
+    "h": 373
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 373
+   },
+   "sourceSize": {
+    "w": 420,
+    "h": 373
+   }
+  },
+  "build": {
+   "frame": {
+    "x": 1070,
+    "y": 169,
+    "w": 393,
+    "h": 256
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 393,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 393,
+    "h": 256
+   }
+  },
+  "research": {
+   "frame": {
+    "x": 108,
+    "y": 565,
+    "w": 331,
+    "h": 364
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 331,
+    "h": 364
+   },
+   "sourceSize": {
+    "w": 331,
+    "h": 364
+   }
+  },
+  "collection": {
+   "frame": {
+    "x": 518,
+    "y": 595,
+    "w": 473,
+    "h": 326
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 473,
+    "h": 326
+   },
+   "sourceSize": {
+    "w": 473,
+    "h": 326
+   }
+  },
+  "settings": {
+   "frame": {
+    "x": 1071,
+    "y": 560,
+    "w": 389,
+    "h": 384
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 389,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 389,
+    "h": 384
+   }
+  }
+ },
+ "meta": {
+  "image": "ui.png",
+  "size": {
+   "w": 1536,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "frames": {
+  "surface": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 340
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 340
+   },
+   "sourceSize": {
+    "w": 1536,
+    "h": 340
+   }
+  },
+  "earth": {
+   "frame": {
+    "x": 0,
+    "y": 342,
+    "w": 1536,
+    "h": 338
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 338
+   },
+   "sourceSize": {
+    "w": 1536,
+    "h": 338
+   }
+  },
+  "crystal": {
+   "frame": {
+    "x": 0,
+    "y": 685,
+    "w": 1536,
+    "h": 339
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 339
+   },
+   "sourceSize": {
+    "w": 1536,
+    "h": 339
+   }
+  }
+ },
+ "meta": {
+  "image": "backgrounds.png",
+  "size": {
+   "w": 1536,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}

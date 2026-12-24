@@ -1,0 +1,21 @@
+{
+  "frames": {
+    "idle-0": {"frame":{"x":0,"y":0,"w":313,"h":313},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":27,"y":11,"w":313,"h":313},"sourceSize":{"w":400,"h":340}},
+    "idle-1": {"frame":{"x":313,"y":0,"w":314,"h":313},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":31,"y":11,"w":314,"h":313},"sourceSize":{"w":400,"h":340}},
+    "idle-2": {"frame":{"x":627,"y":0,"w":297,"h":313},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":38,"y":11,"w":297,"h":313},"sourceSize":{"w":400,"h":340}},
+    "idle-3": {"frame":{"x":924,"y":0,"w":330,"h":313},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":27,"y":11,"w":330,"h":313},"sourceSize":{"w":400,"h":340}},
+    "walk-0": {"frame":{"x":0,"y":313,"w":313,"h":311},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":33,"y":10,"w":313,"h":311},"sourceSize":{"w":400,"h":340}},
+    "walk-1": {"frame":{"x":313,"y":313,"w":314,"h":311},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":35,"y":10,"w":314,"h":311},"sourceSize":{"w":400,"h":340}},
+    "walk-2": {"frame":{"x":627,"y":313,"w":297,"h":311},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":43,"y":11,"w":297,"h":311},"sourceSize":{"w":400,"h":340}},
+    "walk-3": {"frame":{"x":924,"y":313,"w":330,"h":311},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":28,"y":10,"w":330,"h":311},"sourceSize":{"w":400,"h":340}},
+    "mine-0": {"frame":{"x":0,"y":624,"w":313,"h":316},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":47,"y":9,"w":313,"h":316},"sourceSize":{"w":400,"h":340}},
+    "mine-1": {"frame":{"x":313,"y":624,"w":314,"h":316},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":49,"y":10,"w":314,"h":316},"sourceSize":{"w":400,"h":340}},
+    "mine-2": {"frame":{"x":627,"y":624,"w":297,"h":316},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":4,"y":11,"w":297,"h":316},"sourceSize":{"w":400,"h":340}},
+    "mine-3": {"frame":{"x":924,"y":624,"w":330,"h":316},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":16,"y":9,"w":330,"h":316},"sourceSize":{"w":400,"h":340}},
+    "carry-0": {"frame":{"x":0,"y":940,"w":313,"h":314},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":28,"y":6,"w":313,"h":314},"sourceSize":{"w":400,"h":340}},
+    "carry-1": {"frame":{"x":313,"y":940,"w":314,"h":314},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":36,"y":6,"w":314,"h":314},"sourceSize":{"w":400,"h":340}},
+    "carry-2": {"frame":{"x":627,"y":940,"w":297,"h":314},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":42,"y":7,"w":297,"h":314},"sourceSize":{"w":400,"h":340}},
+    "carry-3": {"frame":{"x":924,"y":940,"w":330,"h":314},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":29,"y":7,"w":330,"h":314},"sourceSize":{"w":400,"h":340}}
+  },
+  "meta": {"image":"miner.png","size":{"w":1254,"h":1254},"scale":"1"}
+}

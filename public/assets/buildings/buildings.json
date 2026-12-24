@@ -1,0 +1,132 @@
+{
+ "frames": {
+  "shop": {
+   "frame": {
+    "x": 43,
+    "y": 150,
+    "w": 468,
+    "h": 334
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 468,
+    "h": 334
+   },
+   "sourceSize": {
+    "w": 468,
+    "h": 334
+   }
+  },
+  "tower": {
+   "frame": {
+    "x": 580,
+    "y": 71,
+    "w": 382,
+    "h": 413
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 382,
+    "h": 413
+   },
+   "sourceSize": {
+    "w": 382,
+    "h": 413
+   }
+  },
+  "factory": {
+   "frame": {
+    "x": 1031,
+    "y": 56,
+    "w": 470,
+    "h": 428
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 470,
+    "h": 428
+   },
+   "sourceSize": {
+    "w": 470,
+    "h": 428
+   }
+  },
+  "platform": {
+   "frame": {
+    "x": 40,
+    "y": 704,
+    "w": 463,
+    "h": 147
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 463,
+    "h": 147
+   },
+   "sourceSize": {
+    "w": 463,
+    "h": 147
+   }
+  },
+  "timber": {
+   "frame": {
+    "x": 603,
+    "y": 586,
+    "w": 326,
+    "h": 370
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 326,
+    "h": 370
+   },
+   "sourceSize": {
+    "w": 326,
+    "h": 370
+   }
+  },
+  "ladder": {
+   "frame": {
+    "x": 1198,
+    "y": 565,
+    "w": 128,
+    "h": 398
+   },
+   "trimmed": false,
+   "rotated": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 398
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 398
+   }
+  }
+ },
+ "meta": {
+  "image": "buildings.png",
+  "size": {
+   "w": 1536,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}

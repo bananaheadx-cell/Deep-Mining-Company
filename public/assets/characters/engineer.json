@@ -1,0 +1,21 @@
+{
+  "frames": {
+    "idle-0": {"frame":{"x":67,"y":22,"w":201,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":96,"y":30,"w":201,"h":276},"sourceSize":{"w":400,"h":340}},
+    "idle-1": {"frame":{"x":381,"y":22,"w":200,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":97,"y":30,"w":200,"h":276},"sourceSize":{"w":400,"h":340}},
+    "idle-2": {"frame":{"x":694,"y":22,"w":201,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":96,"y":30,"w":201,"h":276},"sourceSize":{"w":400,"h":340}},
+    "idle-3": {"frame":{"x":1008,"y":22,"w":201,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":97,"y":30,"w":201,"h":276},"sourceSize":{"w":400,"h":340}},
+    "walk-0": {"frame":{"x":65,"y":335,"w":200,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":98,"y":30,"w":200,"h":276},"sourceSize":{"w":400,"h":340}},
+    "walk-1": {"frame":{"x":378,"y":335,"w":201,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":94,"y":30,"w":201,"h":276},"sourceSize":{"w":400,"h":340}},
+    "walk-2": {"frame":{"x":692,"y":335,"w":200,"h":274},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":98,"y":32,"w":200,"h":274},"sourceSize":{"w":400,"h":340}},
+    "walk-3": {"frame":{"x":1006,"y":335,"w":200,"h":276},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":97,"y":30,"w":200,"h":276},"sourceSize":{"w":400,"h":340}},
+    "repair-0": {"frame":{"x":67,"y":649,"w":209,"h":274},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":112,"y":32,"w":209,"h":274},"sourceSize":{"w":400,"h":340}},
+    "repair-1": {"frame":{"x":381,"y":649,"w":201,"h":273},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":110,"y":33,"w":201,"h":273},"sourceSize":{"w":400,"h":340}},
+    "repair-2": {"frame":{"x":645,"y":662,"w":265,"h":261},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":17,"y":45,"w":265,"h":261},"sourceSize":{"w":400,"h":340}},
+    "repair-3": {"frame":{"x":970,"y":649,"w":240,"h":274},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":56,"y":32,"w":240,"h":274},"sourceSize":{"w":400,"h":340}},
+    "carry-0": {"frame":{"x":53,"y":960,"w":216,"h":281},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":78,"y":25,"w":216,"h":281},"sourceSize":{"w":400,"h":340}},
+    "carry-1": {"frame":{"x":363,"y":960,"w":219,"h":281},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":75,"y":25,"w":219,"h":281},"sourceSize":{"w":400,"h":340}},
+    "carry-2": {"frame":{"x":675,"y":960,"w":221,"h":280},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":73,"y":26,"w":221,"h":280},"sourceSize":{"w":400,"h":340}},
+    "carry-3": {"frame":{"x":990,"y":960,"w":219,"h":281},"rotated":false,"trimmed":true,"spriteSourceSize":{"x":75,"y":25,"w":219,"h":281},"sourceSize":{"w":400,"h":340}}
+  },
+  "meta": {"image":"engineer.png","size":{"w":1254,"h":1254},"scale":"1"}
+}

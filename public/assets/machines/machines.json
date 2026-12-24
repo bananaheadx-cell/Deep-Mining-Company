@@ -1,0 +1,11 @@
+{
+  "frames": {
+    "drill": {"frame":{"x":59,"y":155,"w":427,"h":294},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":427,"h":294},"sourceSize":{"w":427,"h":294}},
+    "furnace": {"frame":{"x":532,"y":51,"w":446,"h":388},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":446,"h":388},"sourceSize":{"w":446,"h":388}},
+    "generator": {"frame":{"x":1044,"y":147,"w":440,"h":292},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":440,"h":292},"sourceSize":{"w":440,"h":292}},
+    "lift": {"frame":{"x":111,"y":562,"w":310,"h":389},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":310,"h":389},"sourceSize":{"w":310,"h":389}},
+    "belt": {"frame":{"x":537,"y":705,"w":453,"h":164},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":453,"h":164},"sourceSize":{"w":453,"h":164}},
+    "bucket-gold": {"frame":{"x":1177,"y":534,"w":207,"h":452},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":207,"h":452},"sourceSize":{"w":207,"h":452}}
+  },
+  "meta": {"image":"machines.png","size":{"w":1536,"h":1024},"scale":"1"}
+}
