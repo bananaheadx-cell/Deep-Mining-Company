@@ -7,7 +7,7 @@ const modal=document.querySelector('dialog')!
 const pack=(window as any).pack
 const oreNames=['stone','coal','copper','iron','gold','diamond']
 const thai=['หิน','ถ่านหิน','ทองแดง','เหล็ก','ทอง','เพชร']
-import {sizes,Item,production,fresh,accrue,roll,value,cost} from './economy'
+import {sizes,Item,starter,demand,production,fresh,accrue,roll,value,cost} from './economy'
 const labels:Record<string,string>={drill:'สว่าน',belt:'สายพาน','bucket-gold':'ถังยก',generator:'ไฟฟ้า',furnace:'เตาหลอม',move:'ย้าย',remove:'เก็บ'}
 
 type Point={x:number,y:number}
@@ -22,6 +22,264 @@ class Mine extends Phaser.Scene{
  grid!:Phaser.GameObjects.Graphics
  ghost!:Phaser.GameObjects.Image
  blocks=new Map<string,Phaser.GameObjects.Image>()
+ practice=false
+ offerLesson=false
+ routesOn=false
+ uiReady=false
+ get stage(){return this.state.tutorial}
+ get learning(){return this.stage<8}
+ get blueprint(){
+  const index=[1,2,3,4,5,0][this.items.length]
+  return starter[index]
+ }
+ beginLesson(){
+  this.state=fresh()
+  this.state.items=[]
+  this.state.tutorial=0
+ }
+ replay(){
+  this.settle()
+  location.hash='practice'
+  location.reload()
+ }
+ advance(n:number){
+  if(this.stage!==n)return
+  this.state.cash+=[20,10,40,50,100,150,200,250][n]
+  this.state.tutorial++
+  if(!this.learning){
+   this.state.mission=4
+   this.finishLesson()
+   return
+  }
+  this.settle();this.coach(true)
+ }
+ finishLesson(skip=false){
+  if(this.practice){location.hash='';location.reload();return}
+  if(skip)this.state.items=fresh().items
+  this.state.tutorial=8
+  this.drawMachines()
+  this.mode(false);this.coach()
+  if(!skip){
+   this.routesOn=true
+   this.auto=false;this.cx=1010;this.cy=500;this.cameraStep(1)
+   this.show(tr('โรงงานเดินเครื่องแล้ว','Production started'),tr('รับ $250 • สายแรกขายได้ $24 ต่อนาที\nแร่ไหลจากสว่าน ผ่านเตา ไปยังลิฟต์ กดเครื่องที่มีกรอบเพื่อดูสถานะ กดแถบไฟเพื่อเช็กกำลังผลิต','+$250 • Your first line earns $24/min.\nFollow the ore through the furnace to the lift. Select any outlined machine to inspect it, or tap power for a summary.'))
+  }
+ }
+ coach(center=false){
+  if(!this.uiReady)return
+  const n=this.stage
+  $('#coach').hidden=!this.learning
+  $('#quest').hidden=this.learning
+  $('#paths').hidden=this.learning
+  $('#paths').textContent=tr('⇢ เส้นทาง','⇢ Routes')
+  $('#paths').classList.toggle('on',this.routesOn)
+  $('#paths').onclick=()=>{this.routesOn=!this.routesOn;this.coach();if(this.routesOn){this.auto=false;this.cx=1050;this.cy=545;this.cameraStep(1)}}
+  document.querySelectorAll('.next').forEach(b=>b.classList.remove('next'))
+  if(!this.learning)return
+  const a=this.blueprint
+  const name=a?tr(labels[a.k],enLabels[a.k]):''
+  const desc=[
+   tr('แตะทองที่มีลูกศรเพื่อขุด','Tap the marked gold to mine'),
+   tr('เปิดคลังแร่ ดูของที่ขุดได้','Open your ore bag'),
+   tr('กดขายทั้งหมดเพื่อรับเงิน','Sell all your ore'),
+   tr('เพิ่มผลผลิตด้วยอีเต้อระดับ 2','Upgrade your pick to level 2'),
+   tr('เปิดทีมงาน แล้วจ้างทีมแรก','Open Crew and hire your first team'),
+   tr('วางสว่านข้างแร่ที่กรอบสีทอง','Place the drill in the gold outline'),
+   tr('ต่อไปยังลิฟต์ • วาง ','Connect to the lift • Place ')+name+' '+(this.items.length)+'/4',
+   tr('จ่ายไฟ • วางเครื่องผลิตไฟ','Power up • Place the generator')
+  ][n]
+  $('#lesson').textContent=(n+1)+'/8  '+desc+'  +$'+[20,10,40,50,100,150,200,250][n]
+  $('#skip').textContent=this.practice?tr('กลับเกม','Exit'):tr('ข้าม','Skip')
+  $('#skip').onclick=()=>this.finishLesson(true)
+  $('#lesson').onclick=()=>{
+   if(n===0)this.dig('3,11')
+   else if(n<=3)this.shop()
+   else if(n===4)this.team()
+   else this.coach(true)
+  }
+  const focus=['','#ore','#sell','#up-pick','#up-crew'][n]
+  if(focus)(document.querySelector(focus)??$(n===4?'#crew':'#ore')).classList.add('next')
+  if(center&&n>=5&&a){
+   this.auto=false;this.ratio=1
+   this.cx=(a.x+sizes[a.k][0]/2)*60
+   this.cy=(a.y+sizes[a.k][1]/2)*60
+   this.cameraStep(1)
+  }
+  if(center&&n===0){this.auto=false;this.cx=310;this.cy=620;this.cameraStep(1)}
+ }
+ teachBuild(p:Point){
+  const a=this.blueprint
+  if(!a)return
+  const [w,h]=sizes[a.k]
+  if(p.x<a.x*60||p.x>(a.x+w)*60||p.y<a.y*60||p.y>(a.y+h)*60)return this.coach(true)
+  this.items.push({...a})
+  this.drawMachines()
+  if(this.items.length===1)this.advance(5)
+  else if(this.items.length===5)this.advance(6)
+  else if(this.items.length===6)this.advance(7)
+  else this.coach(true)
+ }
+ marks!:Phaser.GameObjects.Graphics
+ pointer?:Point
+ stride?:{start:number,end:number,elapsed:number}
+ fixed:{a:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite,kind:string}[]=[]
+ travelVia=0
+ get spots(){
+  const all=[...this.blocks].map(([key,a])=>({key,a,title:tr('ขุด ','Mine ')+tr(thai[oreNames.indexOf(a.frame.name)],a.frame.name),click:()=>this.dig(key)}))
+  const result:{key:string,a:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite,title:string,click:()=>void}[]=all
+  for(const {a,kind} of this.fixed){
+   if(!a.visible)continue
+   const shop=kind==='shop',lift=kind==='tower'||kind==='lift',ladder=kind==='ladder'
+   const title=shop?tr('ขายแร่','Sell ore'):lift?tr('เลือกระดับลิฟต์','Choose floor'):ladder?tr('ใช้บันได','Use ladder'):tr('ทีมและไฟฟ้า','Crew & power')
+   result.push({a,key:kind,title,click:()=>{
+    if(shop)this.shop()
+    else if(lift||ladder){
+     this.show(title,tr('เลือกชั้นปลายทาง','Select a destination'))
+     levels.forEach((_,i)=>{
+      if(ladder&&i===0)return
+      this.action('floor'+i,tr(['พื้นดิน','ชั้น 1','ชั้น 2','ถ้ำคริสตัล'][i],['Surface','Level 1','Level 2','Crystal Cave'][i]),()=>{
+       modal.close()
+       const x=ladder?(a.x<780?120:1440):780
+       this.go(x,i);this.travelVia=x
+      })
+     })
+    }else this.team()
+   }})
+  }
+  this.machines.forEach((a,i)=>{
+   const k=this.items[i].k
+   result.push({a,key:k,title:tr('ตรวจ '+labels[k],'Inspect '+enLabels[k]),click:()=>this.inspect(this.items[i])})
+  })
+  return result
+ }
+ inspect(a:Item){
+  const f=this.flow,k=a.k,n=a.level??1
+  const route=f.routes.find(r=>r.path.includes(a))
+  const next=route?.path[route.path.indexOf(a)+1]
+  const name=tr(labels[k],enLabels[k])
+  const status=k==='generator'?tr('จ่ายไฟทั่วเหมือง','Supplying the entire mine'):
+    !route?tr('สายขาด • ตรวจหน้าแร่ ทิศลูกศร และสายพานเข้าลิฟต์','Disconnected • Check ore contact, arrows and belt to lift'):
+    !this.state.crew?tr('จ้างทีมในเมนูทีมงาน','Hire a crew first'):
+    f.load>f.power?tr('ไฟไม่พอ • เพิ่มเครื่องผลิตไฟ','Low power • Add a generator'):
+    f.gross>f.capacity?tr('ลิฟต์เต็ม • อัปเกรดในทีมงาน','Lift full • Upgrade in Crew'):tr('กำลังทำงาน','Running')
+  const price=cost[k]*n
+  this.show(name+' Lv.'+n,status+'\n⚡ '+(k==='generator'?'+'+40*n:'−'+demand[k])+' kW'+
+   (route?'\n→ '+(next?tr(labels[next.k],enLabels[next.k]):tr('ลิฟต์','Lift'))+'\n'+tr('กำลังผลิตสายนี้ ','Base line output ')+'$'+route.rate.toFixed(1)+tr('/นาที','/min'):''))
+  this.action('upgradeMachine',tr('อัปเกรด','Upgrade')+(n>=5?' MAX':(k==='generator'?' +40 kW':' +20%')+'   $'+price),()=>{
+   this.settle();if(this.state.cash<price)return
+   this.state.cash-=price;a.level=n+1;this.updateFlow();this.settle();this.inspect(a)
+  },n>=5||this.state.cash<price)
+  this.action('relocate',tr('ย้าย','Move'),()=>{
+   modal.close();this.mode(true);this.tool='move';this.moving=a;this.flip=a.flip;this.refresh()
+  })
+  this.action('storeOne',tr('เก็บเข้าคลัง','Store'),()=>{modal.close();this.storeItem(a)})
+ }
+ bank(a:Item){
+  const s=this.state
+  s.stock[a.k]=(s.stock[a.k]??0)+1
+  ;(s.storedLevels[a.k]??=[]).push(a.level??1)
+ }
+ takeLevel(k:string){return this.state.storedLevels[k]?.pop()??1}
+ storeItem(a:Item){
+  this.settle();this.bank(a);this.items.splice(this.items.indexOf(a),1)
+  this.drawMachines();this.refresh();this.say(tr('เก็บแล้ว • วางใหม่ได้ฟรี','Stored • Rebuild for free'))
+ }
+ cues(time:number){
+  const g=this.marks.clear()
+  const hint=$('#hint')
+  const pulse=(1+Math.sin(time/180))/2
+  const highlight=(x:number,y:number,w:number,h:number)=>{
+   g.fillStyle(0xffd338,.13+.12*pulse).fillRoundedRect(x,y,w,h,9)
+   g.lineStyle(4,0xffe555,1).strokeRoundedRect(x,y,w,h,9)
+   const cx=x+w/2,cy=y-8-pulse*7
+   g.fillStyle(0xffef69).fillTriangle(cx-14,cy-16,cx+14,cy-16,cx,cy)
+  }
+  let text=''
+  const p=this.pointer?this.world(this.pointer):null
+  if(this.learning&&this.stage>=5){
+   const a=this.blueprint
+   if(a){
+    const [w,h]=sizes[a.k]
+    highlight(a.x*60,a.y*60,w*60,h*60)
+    this.ghost.setVisible(true).setFrame(a.k).setFlipX(a.flip).setPosition((a.x+w/2)*60,(a.y+h/2)*60)
+    this.ghost.setScale(Math.min(w*56/this.ghost.width,h*56/this.ghost.height)).setAlpha(.48)
+   }
+  }else if(!this.buildMode){
+   for(const s of this.spots){
+    if(this.learning&&s.key!=='3,11')continue
+    const b=s.a.getBounds()
+    const hover=p&&b.contains(p.x,p.y)&&!text
+    const active=this.learning?this.stage===0:!!hover
+    if(active)highlight(b.x,b.y,b.width,b.height)
+    else if(!this.learning){
+     g.lineStyle(2,0x84ffe8,.55+pulse*.25).strokeRoundedRect(b.x,b.y,b.width,b.height,8)
+    }
+    if(hover)text=s.title
+   }
+   if(!this.transit&&!this.stride&&!this.pending&&!this.mining){
+    for(const d of [-60,60]){
+     const x=this.hero.x+d
+     if(x<60||x>1500)continue
+     g.fillStyle(0x122537,.82).fillRoundedRect(x-20,this.hero.y+3,40,23,8)
+     g.fillStyle(0xffffff).fillTriangle(x-d*.08,this.hero.y+7,x-d*.08,this.hero.y+22,x+d*.12,this.hero.y+14)
+    }
+   }
+  }
+  if(hint.textContent!==text)hint.textContent=text
+  if(text&&this.pointer){hint.style.left=clamp(this.pointer.x,95,this.scale.width-95)+'px';hint.style.top=Math.max(5,this.pointer.y-54)+'px'}
+ }
+ cargo(){
+  const f=this.flow,g=this.effects
+  const total=f.routes.reduce((sum,r)=>sum+r.rate,0)
+  for(const r of f.routes){
+   const points:{x:number,y:number,bar:boolean}[]=[]
+   let bar=false
+   const add=(x:number,y:number)=>points.push({x,y,bar})
+   for(const a of r.path){
+    const img=this.machines[this.items.indexOf(a)]
+    if(a.k==='bucket-gold'){
+     add(img.x,img.y-(a.flip?0:img.displayHeight))
+     add(img.x,img.y-(a.flip?img.displayHeight:0))
+    }else if(a.k==='belt'){
+     for(const d of [-1,1])add(img.x+d*(a.flip?-52:52),img.y-img.displayHeight-6)
+    }else{
+     if(a.k==='furnace')bar=true
+     add(img.x,img.y-img.displayHeight*.5)
+    }
+   }
+   add(780,points[points.length-1].y);add(780,202);add(370,202)
+   const lengths=[0]
+   for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    lengths.push(lengths[i-1]+Math.hypot(b.x-a.x,b.y-a.y))
+    if(this.routesOn){
+     g.lineStyle(5,0x5affcd,.82).lineBetween(a.x,a.y,b.x,b.y)
+     const t=Math.atan2(b.y-a.y,b.x-a.x),x=(a.x+b.x)/2,y=(a.y+b.y)/2
+     g.fillStyle(0xffed80).fillTriangle(x+11*Math.cos(t),y+11*Math.sin(t),x-8*Math.sin(t),y+8*Math.cos(t),x+8*Math.sin(t),y-8*Math.cos(t))
+    }
+   }
+   if(!f.perMinute)continue
+   const end=lengths[lengths.length-1]
+   const phase=(this.state.freight[r.path[0].x+','+r.path[0].y]??0)+Math.max(0,Date.now()-this.state.stamp)*f.perMinute/60000*r.rate/total
+   const slots=Math.ceil(end/260)
+   for(let j=0;j<slots;j++){
+    const dist=((phase+j)%slots)*end/slots
+    const i=lengths.findIndex(v=>v>dist)
+    if(i<1)continue
+    const a=points[i-1],b=points[i],t=(dist-lengths[i-1])/(lengths[i]-lengths[i-1])
+    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t
+    if(a.bar){
+     g.fillStyle(0x241300).fillRoundedRect(x-14,y-8,28,16,4)
+     g.fillStyle(0xffb821).fillRoundedRect(x-11,y-6,22,11,3)
+     g.fillStyle(0xfff48a).fillRect(x-8,y-5,16,3)
+    }else{
+     g.fillStyle(0x181421).fillCircle(x,y,11)
+     g.fillStyle(0xe89548).fillCircle(x,y,8)
+     g.fillStyle(0xffdda6).fillCircle(x-2,y-3,3)
+    }
+   }
+  }
+ }
  state=fresh()
  machines:Phaser.GameObjects.Image[]=[]
  effects!:Phaser.GameObjects.Graphics
@@ -35,31 +293,42 @@ class Mine extends Phaser.Scene{
  tick=0
  updateFlow(){this.flow=production(this.items,this.state.crew,this.state.lift,new Set(this.blocks.keys()))}
  save(){
+  if(this.practice)return
   try{localStorage.setItem('deep-mine-v1',JSON.stringify(this.state))}
   catch{this.saved=false}
  }
  restore(){
   try{
    const data=JSON.parse(localStorage.getItem('deep-mine-v1')||'null')
-   if(data&&Array.isArray(data.items)&&data.counts.length===6)this.state=data
+   this.practice=location.hash==='#practice'
+   if(!this.practice&&data&&Array.isArray(data.items)&&data.counts.length===6){
+    this.offerLesson=data.tutorial===undefined
+    this.state={...fresh(),...data}
+   }
+   else this.beginLesson()
   }catch{this.saved=false}
   for(const [key,a] of this.blocks){
    const k=this.state.rocks[key]
    if(oreNames.includes(k))a.setFrame(k)
   }
   this.updateFlow()
-  const income=accrue(this.state,this.flow.perMinute,Date.now())
+  const income=accrue(this.state,this.flow.perMinute,Date.now(),this.flow.routes)
   this.save()
   if(income)this.say(tr('กลับมาแล้ว • รายได้ออฟไลน์ ','Welcome back • Offline earnings ')+ '$'+income,6000)
   window.addEventListener('pagehide',()=>this.settle())
   document.addEventListener('visibilitychange',()=>this.settle())
  }
  settle(){
-  accrue(this.state,this.flow.perMinute,Date.now())
+  const paid=accrue(this.state,this.flow.perMinute,Date.now(),this.flow.routes)
+  if(paid&&this.uiReady){
+   const coin=this.add.text(370,168,'+$'+paid,{font:'bold 26px Arial',color:'#ffec69',stroke:'#28160c',strokeThickness:5}).setDepth(9)
+   this.tweens.add({targets:coin,y:105,alpha:0,duration:1200,onComplete:()=>coin.destroy()})
+  }
   this.save()
   this.hud()
  }
  hud(){
+  for(const {a,kind} of this.fixed)if(kind==='crew')a.setVisible(this.state.crew>0)
   const s=this.state,f=this.flow
   $('#ore').innerText='◆ '+this.quantity+'/'+this.capacity
   $('#cash').innerText='$'+s.cash.toLocaleString('en-US')
@@ -90,14 +359,21 @@ class Mine extends Phaser.Scene{
   b.id=id;b.textContent=label;b.disabled=disabled;b.onclick=fn;$('article').append(b)
  }
  shop(){
+  if(this.learning&&(this.stage===0||this.stage>3)){this.coach(true);return}
+  if(this.stage===1)this.advance(1)
   const s=this.state
   this.openPage(tr('คลังแร่และร้านค้า','Storage & shop')+'  $'+s.cash,
    this.counts.map((n,i)=>((s.found>>i)&1?'✓ ':'· ')+tr(thai[i],oreNames[i])+'  × '+n+'   ·   $'+value[i]).join('\n'))
   this.action('sell',tr('ขายทั้งหมด','Sell all')+'  +$'+this.total,()=>{
    s.cash+=this.total;s.earned+=this.total;s.counts.fill(0)
-   this.settle();this.shop()
+   this.advance(2);this.settle();this.shop()
   },!this.total)
   this.upgrade('pick',tr('อีเต้อ • ผลผลิต','Pick • yield'),50,()=>this.shop())
+  if(this.learning){
+   if(this.stage<3)$('#up-pick').hidden=true
+   this.coach()
+   return
+  }
   this.upgrade('bag',tr('กระเป๋า • ความจุ','Bag • capacity'),65,()=>this.shop())
  }
  upgrade(k:'pick'|'bag'|'crew'|'lift',name:string,base:number,again:()=>void){
@@ -106,10 +382,17 @@ class Mine extends Phaser.Scene{
    this.settle()
    if(this.state.cash<price)return
    this.state.cash-=price;this.state[k]++
-   this.updateFlow();this.settle();again()
+   this.updateFlow();this.settle()
+   if(this.learning){
+    modal.close()
+    this.advance(k==='pick'?3:4)
+    return
+   }
+   again()
   },n>=12||this.state.cash<price)
  }
  team(){
+  if(this.learning&&this.stage!==4){this.coach(true);return}
   const f=this.flow
   this.openPage(tr('ทีมและโรงงาน','Crew & factory')+'  $'+this.state.cash,
    tr('สายที่เชื่อมลิฟต์ ','Lines to lift ')+f.lines+'   •   '+Math.round(f.efficiency*100)+'%\n'+$('#flow').innerText+'\n'+
@@ -120,15 +403,16 @@ class Mine extends Phaser.Scene{
    f.gross>f.capacity?tr('ลิฟต์เต็ม • อัปเกรดลิฟต์','Lift full • Upgrade the lift'):
    tr('ขายอัตโนมัติ • ออฟไลน์สูงสุด 8 ชม.','Auto sales • Up to 8 hours offline')))
   this.upgrade('crew',tr('ทีมงาน','Crew'),50,()=>this.team())
+  if(this.learning){this.coach();return}
   this.upgrade('lift',tr('ลิฟต์','Lift'),160,()=>this.team())
   this.action('restore-layout',tr('ดูวิธีคืนผังเริ่มต้น','Restore layout options'),()=>{
    this.openPage(tr('คืนผังเริ่มต้น','Restore starting layout'),tr('จัดวางสายเดิมและเก็บเครื่องส่วนเกินเข้าคลัง','Restore the original line and store extra machines.'))
    this.action('confirm-layout',tr('ยืนยัน','Confirm'),()=>{
     this.settle()
     const stock=this.state.stock
-    for(const a of this.items)stock[a.k]=(stock[a.k]??0)+1
+    for(const a of this.items)this.bank(a)
     this.state.items=fresh().items
-    for(const a of this.items)stock[a.k]--
+    for(const a of this.items){stock[a.k]--;a.level=this.takeLevel(a.k)}
     this.moving=undefined;this.drawMachines();this.refresh();this.team()
    })
   })
@@ -136,7 +420,7 @@ class Mine extends Phaser.Scene{
  keys=new Set<string>()
 
  floor=2
- target=482
+ target=480
  goal=2
  transit=false
  pending=''
@@ -172,8 +456,8 @@ class Mine extends Phaser.Scene{
  this.art('backgrounds','surface',780,277,1560,277)
  this.art('backgrounds','earth',780,759,1560,483)
  this.art('backgrounds','crystal',780,1190,1560,432)
- b('shop',370,242,226);b('tower',780,242,178);b('factory',1090,242,182)
- this.art('machines','generator',1360,242,169)
+ this.fixed.push({a:b('shop',370,242,226),kind:'shop'},{a:b('tower',780,242,178),kind:'tower'},
+ {a:b('factory',1090,242,182),kind:'factory'},{a:this.art('machines','generator',1360,242,169),kind:'power'})
  for(let i=0;i<5;i++){
  const puff=this.add.circle(1150,108,9,0xfff4dc,0)
  this.tweens.add({targets:puff,x:1195,y:7,alpha:{from:.66,to:0},scale:2.6,duration:2650,delay:530*i,repeat:-1})
@@ -186,7 +470,7 @@ class Mine extends Phaser.Scene{
  this.tweens.add({targets:lamp,alpha:.36,scale:1.35,duration:560+x/6,yoyo:true,repeat:-1})
  }
  for(const x of [120,360,600,960,1200,1440])b('platform',x,y+43,246,76)
- if(l>1)for(const x of [90,1470])b('ladder',x,y+1,72,238)
+ if(l>1)for(const x of [120,1440])this.fixed.push({a:b('ladder',x,y+1,72,238),kind:'ladder'})
  }
  this.add.rectangle(780,657,122,780,0x181729,.93).setStrokeStyle(6,0x858599)
  for(const x of [736,776,784,824])this.add.rectangle(x,651,4,790,0xeeba47)
@@ -194,21 +478,29 @@ class Mine extends Phaser.Scene{
  for(const [x,y,k] of [[0,7,2],[25,7,3],[24,6,4],[25,5,0],[0,11,0],[0,10,1],[2,11,2],[3,11,4],[25,11,1],[0,15,5],[2,15,5],[25,15,5],[23,15,3]]){
  this.blocks.set(x+','+y,this.art('ores',oreNames[k],x*60+30,(y+1)*60,61,61))
  }
+ this.fixed.push({a:this.lift,kind:'lift'})
  this.restore()
  this.drawMachines()
  for(const n of ['miner','worker','engineer'])for(const a of ['idle','walk','carry',n==='engineer'?'repair':'mine']){
  this.anims.create({key:n+a,frames:[0,1,2,3].map(i=>({key:n,frame:a+'-'+i,duration:a==='idle'&&i===0?1800:0})),frameRate:a==='mine'?5:8,repeat:-1})
  }
  const person=(n:string,x:number,y:number)=>this.add.sprite(x,y,n,'idle-0').setOrigin(.5,300/340).setScale(.43).setDepth(4)
- person('engineer',486,480).setFlipX(true).play('engineerrepair')
- person('worker',1290,720).play('workeridle')
- this.hero=person('miner',482,720)
+ this.fixed.push({a:person('engineer',486,480).setFlipX(true).play('engineerrepair'),kind:'crew'},
+ {a:person('worker',1290,720).play('workeridle'),kind:'crew'})
+ this.hero=person('miner',480,720)
+ this.marks=this.add.graphics().setDepth(8)
  this.effects=this.add.graphics().setDepth(3)
  this.grid=this.add.graphics().setDepth(6)
  this.ghost=this.add.image(0,0,'machines','drill').setDepth(7).setAlpha(.72).setVisible(false)
- this.language();this.bind();this.resize()
- this.scale.on('resize',()=>this.resize())
- if(!this.hintUntil)this.say(tr('แตะแร่เพื่อขุด • ลากเพื่อสำรวจ • กด ? ดูวิธีเล่น','Tap ore to mine • Drag to explore • ? for help'),4700)
+ this.uiReady=true;this.language();this.bind();this.resize();this.coach(true)
+ if(this.offerLesson){
+  this.show(tr('อยากลองบทสอนไหม?','Try the new tutorial?'),tr('ฝึกขุด ขาย และต่อสายพานใน 8 ขั้น เงินกับโรงงานของคุณจะยังอยู่เหมือนเดิม เปิดซ้ำได้จากปุ่ม ?','Practice mining, selling and building a line in 8 steps. Your save stays separate. Replay anytime from ?.'))
+  this.action('practiceNow',tr('เริ่มฝึก','Start practice'),()=>this.replay())
+ }
+ modal.onclose=()=>this.coach()
+ for(const {a,kind} of this.fixed)if(kind==='crew')a.setVisible(this.state.crew>0)
+ this.scale.on('resize',()=>{this.resize();this.coach(true)})
+ if(!this.learning&&!this.hintUntil)this.say(tr('แตะแร่เพื่อขุด • ลากเพื่อสำรวจ • กด ? ดูวิธีเล่น','Tap ore to mine • Drag to explore • ? for help'),4700)
  }
  drawMachines(){
  this.updateFlow();this.settle()
@@ -244,12 +536,15 @@ class Mine extends Phaser.Scene{
  $('#help').ariaLabel=tr('วิธีเล่น','How to play')
  $('#focus').ariaLabel=tr('กลับหาตัวละคร','Follow miner')
  $('#tools').replaceChildren();$('nav').replaceChildren()
- this.setupUI();this.refresh()
+ this.setupUI();this.refresh();this.coach()
  }
  setupUI(){
- $('#help').onclick=()=>this.show(tr('วิธีเล่น','How to play'),tr('แตะพื้นเพื่อเดินหรือใช้ A / D\nแตะแร่เพื่อขุดและขนไปลิฟต์ หรือกด Space ใกล้แร่\nW / S เปลี่ยนชั้น ผ่านบันไดใกล้ตัวหรือลิฟต์กลาง\nลากเพื่อเลื่อนกล้อง จีบนิ้วหรือหมุนล้อเพื่อซูม กด F เพื่อตามตัว\n\nB เปิดโหมดสร้าง เลือกเครื่องแล้วแตะช่องว่าง กด R เพื่อกลับด้าน เลือกย้ายแล้วแตะเครื่องและตำแหน่งใหม่ กด Esc เพื่อยกเลิก\n\nกดเป้าหมายด้านบนเพื่อรับรางวัล ขายของที่คลัง จ้างทีมเพื่อเปิดโรงงาน เซฟอัตโนมัติในเบราว์เซอร์นี้','Tap to walk or use A / D. Tap ore or press Space to mine and carry ore to the lift.\nW / S changes levels by ladder or lift.\nDrag to pan, pinch or scroll to zoom. F follows your miner.\n\nB opens Build. Pick a machine and a free cell. Tap twice on touchscreens. R flips it. Move selects a machine and a new location. Esc cancels.\n\nTap goals to claim rewards. Sell ore in Storage, then hire a crew. Autosaves in this browser.'))
- $('#cash').onclick=$('#ore').onclick=()=>this.shop()
- $('#flow').onclick=()=>this.team()
+ $('#help').onclick=()=>{this.show(tr('วิธีเล่น','How to play'),tr('แตะพื้นหรือกด A / D ครั้งละหนึ่งช่อง แตะกรอบสีเขียวเพื่อใช้งาน\nแตะแร่เพื่อเดินไปขุดและเก็บเข้ากระเป๋า หรือกด Space ใกล้แร่\nW / S เปลี่ยนชั้น ผ่านบันไดใกล้ตัวหรือลิฟต์กลาง\nลากเพื่อเลื่อนกล้อง จีบนิ้วหรือหมุนล้อเพื่อซูม กด F เพื่อตามตัว\n\nB เปิดโหมดสร้าง เลือกเครื่องแล้วแตะช่องว่าง กด R เพื่อกลับด้าน เลือกย้ายแล้วแตะเครื่องและตำแหน่งใหม่ กด Esc เพื่อยกเลิก\n\nกดเป้าหมายด้านบนเพื่อรับรางวัล ขายของที่คลัง จ้างทีมเพื่อเปิดโรงงาน เซฟอัตโนมัติในเบราว์เซอร์นี้','Tap the ground or press A / D for one step. Tap outlined objects to interact. Tap ore or press Space to mine into your bag.\nW / S changes levels by ladder or lift.\nDrag to pan, pinch or scroll to zoom. F follows your miner.\n\nB opens Build. Pick a machine and a free cell. Tap twice on touchscreens. R flips it. Move selects a machine and a new location. Esc cancels.\n\nTap goals to claim rewards. Sell ore in Storage, then hire a crew. Autosaves in this browser.'))
+ if(!this.learning)this.action('replay',tr('ฝึกเล่นอีกครั้ง • ไม่กระทบเซฟ','Replay tutorial • Separate practice'),()=>this.replay())
+ else this.action('stopLesson',tr('ออกจากบทสอน','Exit tutorial'),()=>{modal.close();this.finishLesson(true)})
+ }
+ $('#cash').onclick=$('#ore').onclick=()=>this.stage===0?this.coach(true):this.shop()
+ $('#flow').onclick=()=>this.stage<4?this.coach(true):this.team()
  $('#quest').onclick=()=>{
   const m=this.mission()
   if(m.done){this.state.cash+=m.reward;this.state.mission++;this.settle();this.say('+$'+m.reward)}
@@ -265,7 +560,13 @@ class Mine extends Phaser.Scene{
  $('#focus').onclick=()=>{this.auto=true;this.ratio=1;this.resize()}
  const actions=[()=>this.mode(false),()=>this.team(),()=>this.mode(!this.buildMode),()=>this.show(tr('คู่มือโรงงาน','Factory guide'),tr('หันหัวสว่านชิดแร่ ส่งออกด้านหลัง ต่อสายพานตามลูกศรเข้าลิฟต์กลาง ถังยกส่งลง กด ↔ ก่อนวางเพื่อกลับทิศ\n\nเตาหลอมเพิ่มมูลค่า 2 เท่า ส่งออกด้านที่ใกล้ลิฟต์ ไฟไม่พอจะช้าลงทั้งโรงงาน กดแถบไฟเพื่อดูสถานะ\n\nลองสายที่สองในถ้ำคริสตัลฝั่งขวา วางสว่านชิดแร่เหล็กแล้วต่อสายพานหันซ้าย 3 เส้นถึงลิฟต์ เพิ่มเครื่องผลิตไฟและอัปเกรดลิฟต์เพื่อให้ได้เต็มกำลัง','Face the drill toward adjacent ore. Connect its back to the central lift with belts pointing along the route. Buckets feed down. Flip before placing to reverse.\n\nFurnaces double value and output toward the shaft. Low power slows all lines. Tap power to inspect.\n\nTry a second line in the right crystal cave. Put a drill against iron and three left-facing belts to the lift. Add a generator and upgrade the lift for full output.')),()=>this.shop()]
  ;['mine','crew','build','research','collection'].forEach((k,i)=>{
- const el=document.createElement('button');el.id=k;el.innerHTML='<i data-icon="'+k+'"></i>'+tr(['เหมือง','ทีมงาน','สร้าง','คู่มือ','คลังขาย'][i],['Mine','Crew','Build','Guide','Ores'][i]);el.onclick=actions[i];$('nav').append(el)
+ const el=document.createElement('button');el.id=k;el.innerHTML='<i data-icon="'+k+'"></i>'+tr(['เหมือง','ทีมงาน','สร้าง','คู่มือ','คลังขาย'][i],['Mine','Crew','Build','Guide','Ores'][i]);el.onclick=()=>{
+ if(this.learning&&i!==3){
+  if(i===4&&this.stage>0&&this.stage<4)this.shop()
+  else if(i===1&&this.stage===4)this.team()
+  else this.coach(true)
+ }else actions[i]()
+ };$('nav').append(el)
  })
  for(const k of [...Object.keys(labels),'flip']){
  const el=document.createElement('button');el.id=k;el.innerHTML=(sizes[k]?'<i></i>':'')+(tr(labels[k],enLabels[k])??'↔')
@@ -313,7 +614,7 @@ class Mine extends Phaser.Scene{
  if(!p)return
  const {x,y,w,h,k,valid}=p
  this.grid.fillStyle(valid?0x37ff99:0xff3030,.5).fillRect(x*60,y*60,w*60,h*60)
- this.ghost.setFrame(k).setPosition((x+w/2)*60,(y+h/2)*60).setFlipX(this.flip).setVisible(true)
+ this.ghost.setAlpha(.72).setFrame(k).setPosition((x+w/2)*60,(y+h/2)*60).setFlipX(this.flip).setVisible(true)
  this.ghost.setScale(Math.min(w*60/this.ghost.width,h*60/this.ghost.height))
  }
  place(point:Point,touch=false){
@@ -321,7 +622,7 @@ class Mine extends Phaser.Scene{
  const a=this.items.find(i=>point.x>=i.x*60&&point.x<(i.x+sizes[i.k][0])*60&&point.y>=i.y*60&&point.y<(i.y+sizes[i.k][1])*60)
  if(this.tool==='remove'||(this.tool==='move'&&!this.moving)){
  if(!a)return this.say(tr('เลือกเครื่องจักรใต้ดิน','Select an underground machine'))
- if(this.tool==='remove'){this.settle();const stock=this.state.stock;stock[a.k]=(stock[a.k]??0)+1;this.items.splice(this.items.indexOf(a),1);this.drawMachines();this.refresh();this.say(tr('เก็บแล้ว • วางใหม่ได้ฟรี','Stored • Rebuild for free'))}
+ if(this.tool==='remove')this.storeItem(a)
  else{this.moving=a;this.flip=a.flip;this.say(tr('แตะตำแหน่งใหม่เพื่อย้าย','Choose a new location'));this.refresh()}
  return
  }
@@ -340,7 +641,7 @@ class Mine extends Phaser.Scene{
   if(s.stock[p.k]>0)s.stock[p.k]--
   else if(s.cash>=cost[p.k])s.cash-=cost[p.k]
   else return this.say(tr('เงินไม่พอ • ขายแร่ที่คลัง','Not enough cash • Sell ore first'))
-  this.items.push(item)
+  this.items.push({...item,level:this.takeLevel(p.k)})
  }
  this.moving=undefined;this.hover=undefined;this.drawMachines();this.refresh();this.say(tr('วาง'+labels[item.k]+'แล้ว',enLabels[item.k]+' placed'),900)
  }
@@ -372,11 +673,13 @@ class Mine extends Phaser.Scene{
  bind(){
  const c=this.game.canvas
  const distance=()=>{const [a,b]=[...this.drag.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+ c.onpointerleave=()=>{this.pointer=undefined}
  c.onpointerdown=e=>{
  c.setPointerCapture(e.pointerId);this.start={x:e.clientX,y:e.clientY};this.drag.set(e.pointerId,this.start);this.moved=this.drag.size>1
  }
  c.onpointermove=e=>{
  const p={x:e.clientX,y:e.clientY},last=this.drag.get(e.pointerId)
+ this.pointer=e.pointerType==='mouse'?p:undefined
  if(!last){if(this.buildMode){this.hover=this.world(p);this.preview()}return}
  const d=this.drag.size===2?distance():0;this.drag.set(e.pointerId,p)
  if(d){const [a,b]=[...this.drag.values()];this.zoom(distance()/d,(a.x+b.x)/2,(a.y+b.y)/2);return}
@@ -389,8 +692,12 @@ class Mine extends Phaser.Scene{
  const p=this.world({x:e.clientX,y:e.clientY})
  if(this.buildMode)this.place(p,e.pointerType==='touch')
  else{
- const hit=[...this.blocks].find(([,a])=>a.getBounds().contains(p.x,p.y))
- if(hit)this.dig(hit[0]);else this.go(p.x,floorAt(p.y))
+ if(this.learning&&this.stage>=5)return this.teachBuild(p)
+ if(!this.learning&&Math.abs(p.y-this.hero.y-14)<15&&Math.abs(Math.abs(p.x-this.hero.x)-60)<24)return this.single(Math.sign(p.x-this.hero.x))
+ const hit=this.spots.find(s=>s.a.visible&&s.a.getBounds().contains(p.x,p.y))
+ if(this.learning&&hit&&hit.key!=='3,11'){this.coach(true);return}
+ if(hit)hit.click()
+ else this.single(Math.sign(p.x-this.hero.x))
  }}
  c.onwheel=e=>{e.preventDefault();this.zoom(e.deltaY<0?1.14:1/1.14,e.clientX,e.clientY)}
  window.onblur=()=>{this.keys.clear();this.drag.clear()}
@@ -400,29 +707,47 @@ class Mine extends Phaser.Scene{
  const k=e.code
  if(k==='Space')e.preventDefault()
  this.keys.add(k)
- if(k==='KeyB')this.mode(!this.buildMode)
+ if(k==='KeyB'&&!this.learning)this.mode(!this.buildMode)
  if(k==='KeyF')$('#focus').click()
- if(k==='Escape'){if(this.moving){this.moving=undefined;this.refresh()}else this.mode(false)}
+ if(k==='Escape'){if(this.moving){this.moving=undefined;this.refresh()}else{this.mode(false);this.go(this.stride?.end??this.hero.x,this.floor)}}
  if(this.buildMode){if(k==='KeyR')$('#flip').click();return}
+ if(k==='KeyA'||k==='KeyD'||k==='ArrowLeft'||k==='ArrowRight')this.single(k==='KeyA'||k==='ArrowLeft'?-1:1)
+ if(this.learning&&this.stage!==0)return
  if(k==='KeyW'||k==='KeyS')this.go(this.hero.x,clamp(this.floor+(k==='KeyW'?-1:1),0,3))
  if(k==='Space'){
+ if(this.learning)return this.dig('3,11')
  const near=[...this.blocks].filter(([,a])=>floorAt(a.y)===this.floor).sort((a,b)=>Math.abs(a[1].x-this.hero.x)-Math.abs(b[1].x-this.hero.x))[0]
  if(near)this.dig(near[0]);else this.say(tr('ลงไปขุดแร่ในเหมืองก่อน','Go underground to mine'))
  }
  }
  }
+ single(dir:number){
+ if(this.transit)return
+ this.go((this.stride?.end??this.hero.x)+dir*60,this.floor)
+ }
  go(x:number,l:number){
- this.target=clamp(x,45,1515);this.goal=l;this.auto=true;this.pending='';this.mining='';this.carry=0
+ this.travelVia=0
+ this.target=clamp(Math.round(x/60)*60,60,1500);this.goal=l;this.auto=true;this.pending='';this.mining='';this.carry=0
  }
  dig(key:string){
+ if(this.learning&&this.stage!==0)return this.coach(true)
  if(this.quantity>=this.capacity){this.shop();return}
  const block=this.blocks.get(key)!
  this.go(block.x+(block.x<780?95:-95),floorAt(block.y));this.pending=key
  }
  step(dt:number,time:number){
- const h=this.hero,dir=this.buildMode?0:Number(this.keys.has('KeyD'))-Number(this.keys.has('KeyA'))
- if(dir&&!this.transit)this.go(h.x+dir*300,this.floor)
+ const h=this.hero
  let anim='idle'
+ if(this.stride){
+  const s=this.stride
+  s.elapsed+=dt
+  const u=Math.min(1,s.elapsed/.18)
+  h.x=s.start+(s.end-s.start)*(u*u*(3-2*u))
+  h.y=levels[this.floor]-Math.sin(u*Math.PI)*8
+  if(s.elapsed>=.235){this.stride=undefined;h.x=s.end;h.y=levels[this.floor]}
+  h.play('minerwalk',true)
+  return
+ }
  if(this.transit){
  const dy=levels[this.floor]-h.y
  h.y+=Math.sign(dy)*Math.min(Math.abs(dy),dt*230)
@@ -431,11 +756,11 @@ class Mine extends Phaser.Scene{
  if(h.y===levels[this.floor])this.transit=false
  }else{
  const change=this.goal!==this.floor
- const ladder=Math.min(this.goal,this.floor)>=1?(h.x<435?90:h.x>1125?1470:780):780
+ const ladder=Math.min(this.goal,this.floor)>=1?(this.travelVia||(h.x<435?120:h.x>1125?1440:780)):780
  const dest=change?ladder:this.target
  const dx=dest-h.x
  if(Math.abs(dx)>.01){
- h.setFlipX(dx>0);h.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*265);anim=this.carry?'carry':'walk'
+ h.setFlipX(dx>0);this.stride={start:h.x,end:h.x+Math.sign(dx)*60,elapsed:0};anim='walk'
  }else if(change){
  if(ladder===780&&this.lift.y!==h.y){
  const d=h.y-this.lift.y;this.lift.y+=Math.sign(d)*Math.min(Math.abs(d),dt*340)
@@ -452,14 +777,12 @@ class Mine extends Phaser.Scene{
  }
  const gained=Math.min(this.state.pick,this.capacity-this.quantity)
  this.counts[i]+=gained;this.state.found|=1<<i
- this.say('+'+gained+' '+tr(thai[i]+' • กำลังขนไปลิฟต์',oreNames[i]+' • Taking ore to lift'))
+ this.say('+'+gained+' '+tr(thai[i]+' • เก็บเข้ากระเป๋า',oreNames[i]+' • In your bag'))
  const next=oreNames[roll(this.floor)]
  this.state.rocks[this.mining]=next
- a.setFrame(next);this.settle();this.mining='';this.carry=1;this.target=780
+ a.setFrame(next);this.advance(0);this.settle();this.mining='';this.carry=time+480
  }
- }else if(this.carry&&this.lift.y!==h.y){
- const d=h.y-this.lift.y;this.lift.y+=Math.sign(d)*Math.min(Math.abs(d),dt*340);anim='carry'
- }else this.carry=0
+ }else if(time<this.carry)anim='carry'
  }
  h.play('miner'+anim,true)
  $('#level').innerText=tr(['พื้นดิน','ชั้น 1','ชั้น 2','ถ้ำคริสตัล'][this.floor],['Surface','Level 1','Level 2','Crystal Cave'][this.floor])
@@ -470,19 +793,9 @@ class Mine extends Phaser.Scene{
  if(modal.open)return
  const dt=Math.min(delta,50)/1000
  this.step(dt,time);this.cameraStep(Math.min(1,dt*6))
+ this.game.canvas.dataset.cell=String(Math.round(this.hero.x/60))
  const g=this.effects.clear()
- for(const [i,a] of this.machines.entries()){
- if(!this.flow.active.has(this.items[i])||!this.flow.perMinute)continue
- const k=this.items[i].k
- if(k==='belt'){
- const x=a.x+((time/13)%96-48)*(a.flipX?-1:1)
- g.fillStyle(0x251616).fillRoundedRect(x-10,a.y-a.displayHeight-9,20,12,4)
- g.fillStyle(0xffc220).fillRoundedRect(x-8,a.y-a.displayHeight-7,16,8,3)
- }else if(k==='bucket-gold'){
- const travel=(time/12)%(a.displayHeight-20)
- g.fillStyle(0xffe787).fillCircle(a.x,a.y-10-(a.flipX?travel:a.displayHeight-20-travel),4)
- }
- }
+ this.cargo();this.cues(time)
  for(const a of this.blocks.values()){
  if(!['gold','diamond'].includes(a.frame.name))continue
  const r=5+5*Math.sin(time/230+a.x)

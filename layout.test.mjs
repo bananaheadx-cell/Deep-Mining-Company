@@ -6,6 +6,7 @@ try{
 const p=await browser.newPage({viewport:{width:1560,height:1080},hasTouch:true})
 await p.goto(pathToFileURL('dist/Deep Mining Company.html').href)
 await p.waitForSelector('#build')
+await p.click('#skip')
 await p.addInitScript(()=>{
  if(sessionStorage.getItem('seed'))return
  sessionStorage.setItem('seed','1')
