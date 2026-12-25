@@ -7,7 +7,7 @@ const modal=document.querySelector('dialog')!
 const pack=(window as any).pack
 const oreNames=['stone','coal','copper','iron','gold','diamond']
 const thai=['หิน','ถ่านหิน','ทองแดง','เหล็ก','ทอง','เพชร']
-import {sizes,Item,starter,demand,production,fresh,accrue,roll,value,cost} from './economy'
+import {sizes,Item,starter,demand,production,fresh,simulate,empty,carry,slot,worth,touches,ROOM,HOPPER,RIDE,roll,value,cost} from './economy'
 const labels:Record<string,string>={drill:'สว่าน',belt:'สายพาน','bucket-gold':'ถังยก',generator:'ไฟฟ้า',furnace:'เตาหลอม',move:'ย้าย',remove:'เก็บ'}
 
 type Point={x:number,y:number}
@@ -157,13 +157,22 @@ class Mine extends Phaser.Scene{
   const route=f.routes.find(r=>r.path.includes(a))
   const next=route?.path[route.path.indexOf(a)+1]
   const name=tr(labels[k],enLabels[k])
+  const node=f.nodes.find(o=>o.item===a)
+  const held=this.state.goods[slot(a)]??[]
+  const target=node&&f.nodes[node.next]
+  const full=held.length>=ROOM
   const status=k==='generator'?tr('จ่ายไฟทั่วเหมือง','Supplying the entire mine'):
-    !route?tr('สายขาด • ตรวจหน้าแร่ ทิศลูกศร และสายพานเข้าลิฟต์','Disconnected • Check ore contact, arrows and belt to lift'):
     !this.state.crew?tr('จ้างทีมในเมนูทีมงาน','Hire a crew first'):
-    f.load>f.power?tr('ไฟไม่พอ • เพิ่มเครื่องผลิตไฟ','Low power • Add a generator'):
-    f.gross>f.capacity?tr('ลิฟต์เต็ม • อัปเกรดในทีมงาน','Lift full • Upgrade in Crew'):tr('กำลังทำงาน','Running')
+    !f.power?tr('ไม่มีไฟ • ของข้างในไม่หาย วางเครื่องผลิตไฟเพื่อเดินต่อ','No power • Items are safe. Place a generator to resume'):
+    k==='drill'&&!touches(a,new Set(this.blocks.keys()))?tr('หัวสว่านไม่ชิดแร่','Drill is not touching ore'):
+    !route&&full?tr('พัก • ของเต็มเพราะสายขาด ต่อสายแล้วจะเดินต่อเอง','Paused • Full because the line is broken. Reconnect to resume'):
+    k==='drill'&&!route?tr('สายขาด • ตรวจทิศลูกศร และสายพานเข้าลิฟต์','Disconnected • Check arrows and belt to lift'):
+    full&&node?.lift&&this.state.hopper.length>=HOPPER?tr('พัก • รอลิฟต์ อัปเกรดลิฟต์ในทีมงาน','Paused • Waiting for the lift. Upgrade it in Crew'):
+    full&&target&&(this.state.goods[target.key]?.length??0)>=ROOM?tr('พัก • ปลายทางเต็ม จะเดินต่อเมื่อมีที่ว่าง','Paused • Next machine is full. Resumes when space opens'):
+    f.load>f.power?tr('ไฟไม่พอ • ทุกเครื่องช้าลง เพิ่มเครื่องผลิตไฟ','Low power • Everything runs slower. Add a generator'):tr('กำลังทำงาน','Running')
   const price=cost[k]*n
   this.show(name+' Lv.'+n,status+'\n⚡ '+(k==='generator'?'+'+40*n:'−'+demand[k])+' kW'+
+   (node?'\n'+tr('ของข้างใน ','Items inside ')+held.length+'/'+ROOM+' • $'+worth(held):'')+
    (route?'\n→ '+(next?tr(labels[next.k],enLabels[next.k]):tr('ลิฟต์','Lift'))+'\n'+tr('กำลังผลิตสายนี้ ','Base line output ')+'$'+route.rate.toFixed(1)+tr('/นาที','/min'):''))
   this.action('upgradeMachine',tr('อัปเกรด','Upgrade')+(n>=5?' MAX':(k==='generator'?' +40 kW':' +20%')+'   $'+price),()=>{
    this.settle();if(this.state.cash<price)return
@@ -176,13 +185,15 @@ class Mine extends Phaser.Scene{
  }
  bank(a:Item){
   const s=this.state
+  const paid=empty(s,a)
   s.stock[a.k]=(s.stock[a.k]??0)+1
   ;(s.storedLevels[a.k]??=[]).push(a.level??1)
+  return paid
  }
  takeLevel(k:string){return this.state.storedLevels[k]?.pop()??1}
  storeItem(a:Item){
-  this.settle();this.bank(a);this.items.splice(this.items.indexOf(a),1)
-  this.drawMachines();this.refresh();this.say(tr('เก็บแล้ว • วางใหม่ได้ฟรี','Stored • Rebuild for free'))
+  this.settle();const paid=this.bank(a);this.items.splice(this.items.indexOf(a),1)
+  this.drawMachines();this.refresh();this.say(tr('เก็บแล้ว • วางใหม่ได้ฟรี','Stored • Rebuild for free')+(paid?tr(' • ขายของข้างใน +$',' • Sold contents +$')+paid:''))
  }
  cues(time:number){
   const g=this.marks.clear()
@@ -228,57 +239,69 @@ class Mine extends Phaser.Scene{
   if(hint.textContent!==text)hint.textContent=text
   if(text&&this.pointer){hint.style.left=clamp(this.pointer.x,95,this.scale.width-95)+'px';hint.style.top=Math.max(5,this.pointer.y-54)+'px'}
  }
+ // Points a piece visits inside one machine, in travel order.
+ track(a:Item){
+  const img=this.machines[this.items.indexOf(a)]
+  if(a.k==='bucket-gold'){
+   const ends=[{x:img.x,y:img.y-img.displayHeight},{x:img.x,y:img.y}]
+   return a.flip?ends.reverse():ends
+  }
+  if(a.k==='belt')return [-1,1].map(d=>({x:img.x+d*(a.flip?-52:52),y:img.y-img.displayHeight-6}))
+  return [{x:img.x,y:img.y-img.displayHeight*.5}]
+ }
+ along(points:Point[],t:number){
+  const lengths=points.slice(1).map((b,i)=>Math.hypot(b.x-points[i].x,b.y-points[i].y))
+  let left=clamp(t,0,1)*lengths.reduce((s,n)=>s+n,0)
+  let i=0
+  while(i<lengths.length-1&&left>lengths[i])left-=lengths[i++]
+  const a=points[i],b=points[i+1],u=left/Math.max(1,lengths[i])
+  return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}
+ }
+ piece({x,y}:Point,bar:boolean){
+  const g=this.effects
+  if(bar){
+   g.fillStyle(0x241300).fillRoundedRect(x-14,y-8,28,16,4)
+   g.fillStyle(0xffb821).fillRoundedRect(x-11,y-6,22,11,3)
+   g.fillStyle(0xfff48a).fillRect(x-8,y-5,16,3)
+  }else{
+   g.fillStyle(0x181421).fillCircle(x,y,11)
+   g.fillStyle(0xe89548).fillCircle(x,y,8)
+   g.fillStyle(0xffdda6).fillCircle(x-2,y-3,3)
+  }
+ }
  cargo(){
-  const f=this.flow,g=this.effects
-  const total=f.routes.reduce((sum,r)=>sum+r.rate,0)
-  for(const r of f.routes){
-   const points:{x:number,y:number,bar:boolean}[]=[]
-   let bar=false
-   const add=(x:number,y:number)=>points.push({x,y,bar})
-   for(const a of r.path){
-    const img=this.machines[this.items.indexOf(a)]
-    if(a.k==='bucket-gold'){
-     add(img.x,img.y-(a.flip?0:img.displayHeight))
-     add(img.x,img.y-(a.flip?img.displayHeight:0))
-    }else if(a.k==='belt'){
-     for(const d of [-1,1])add(img.x+d*(a.flip?-52:52),img.y-img.displayHeight-6)
-    }else{
-     if(a.k==='furnace')bar=true
-     add(img.x,img.y-img.displayHeight*.5)
-    }
-   }
-   add(780,points[points.length-1].y);add(780,202);add(370,202)
-   const lengths=[0]
+  const f=this.flow,g=this.effects,s=this.state
+  if(this.routesOn)for(const r of f.routes){
+   const points=r.path.flatMap(a=>this.track(a))
+   points.push({x:780,y:points[points.length-1].y},{x:780,y:202},{x:370,y:202})
    for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
-    lengths.push(lengths[i-1]+Math.hypot(b.x-a.x,b.y-a.y))
-    if(this.routesOn){
-     g.lineStyle(5,0x5affcd,.82).lineBetween(a.x,a.y,b.x,b.y)
-     const t=Math.atan2(b.y-a.y,b.x-a.x),x=(a.x+b.x)/2,y=(a.y+b.y)/2
-     g.fillStyle(0xffed80).fillTriangle(x+11*Math.cos(t),y+11*Math.sin(t),x-8*Math.sin(t),y+8*Math.cos(t),x+8*Math.sin(t),y-8*Math.cos(t))
-    }
-   }
-   if(!f.perMinute)continue
-   const end=lengths[lengths.length-1]
-   const phase=(this.state.freight[r.path[0].x+','+r.path[0].y]??0)+Math.max(0,Date.now()-this.state.stamp)*f.perMinute/60000*r.rate/total
-   const slots=Math.ceil(end/260)
-   for(let j=0;j<slots;j++){
-    const dist=((phase+j)%slots)*end/slots
-    const i=lengths.findIndex(v=>v>dist)
-    if(i<1)continue
-    const a=points[i-1],b=points[i],t=(dist-lengths[i-1])/(lengths[i]-lengths[i-1])
-    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t
-    if(a.bar){
-     g.fillStyle(0x241300).fillRoundedRect(x-14,y-8,28,16,4)
-     g.fillStyle(0xffb821).fillRoundedRect(x-11,y-6,22,11,3)
-     g.fillStyle(0xfff48a).fillRect(x-8,y-5,16,3)
-    }else{
-     g.fillStyle(0x181421).fillCircle(x,y,11)
-     g.fillStyle(0xe89548).fillCircle(x,y,8)
-     g.fillStyle(0xffdda6).fillCircle(x-2,y-3,3)
-    }
+    g.lineStyle(5,0x5affcd,.82).lineBetween(a.x,a.y,b.x,b.y)
+    const t=Math.atan2(b.y-a.y,b.x-a.x),x=(a.x+b.x)/2,y=(a.y+b.y)/2
+    g.fillStyle(0xffed80).fillTriangle(x+11*Math.cos(t),y+11*Math.sin(t),x-8*Math.sin(t),y+8*Math.cos(t),x+8*Math.sin(t),y-8*Math.cos(t))
    }
   }
+  // Time since the last whole step keeps the motion smooth between steps.
+  const clock=s.clock+Math.max(0,Date.now()-s.stamp)/1000*f.speed
+  for(const n of f.nodes){
+   const q=s.goods[n.key]
+   if(!q?.length)continue
+   const points=this.track(n.item),last=points[points.length-1]
+   if(n.lift)points.push({x:780,y:last.y})
+   else if(n.next>=0)points.push(this.track(f.nodes[n.next].item)[0])
+   else if(points.length<2)points.push({x:last.x+((n.item.k==='furnace'?n.item.x>12:!n.item.flip)?-1:1)*sizes[n.item.k][0]*28,y:last.y})
+   // Waiting pieces line up behind the first one.
+   q.forEach((p,j)=>this.piece(this.along(points,Math.min((clock-p.t)/f.dwell,1-j/ROOM)),p.bar))
+   const target=f.nodes[n.next]
+   const stuck=q.length>=ROOM&&(n.lift?s.hopper.length>=HOPPER:!target||s.goods[target.key]?.length>=ROOM)
+   if(!stuck)continue
+   const img=this.machines[this.items.indexOf(n.item)],x=img.x,y=img.y-img.displayHeight-24
+   g.fillStyle(0x181421).fillCircle(x,y,15)
+   g.fillStyle(0xffa02e).fillCircle(x,y,12)
+   g.fillStyle(0x181421).fillRect(x-6,y-6,4,12).fillRect(x+2,y-6,4,12)
+  }
+  s.hopper.forEach((p,i)=>this.piece({x:765+i%2*30,y:p.y!*60-16-Math.floor(i/2)*18},p.bar))
+  for(const p of s.riding)this.piece(this.along([{x:780,y:p.y!*60-16},{x:780,y:202},{x:370,y:202}],(clock-p.t)/RIDE),p.bar)
  }
  state=fresh()
  machines:Phaser.GameObjects.Image[]=[]
@@ -303,6 +326,7 @@ class Mine extends Phaser.Scene{
    this.practice=location.hash==='#practice'
    if(!this.practice&&data&&Array.isArray(data.items)&&data.counts.length===6){
     this.offerLesson=data.tutorial===undefined
+    delete data.freight;delete data.partial
     this.state={...fresh(),...data}
    }
    else this.beginLesson()
@@ -312,14 +336,16 @@ class Mine extends Phaser.Scene{
    if(oreNames.includes(k))a.setFrame(k)
   }
   this.updateFlow()
-  const income=accrue(this.state,this.flow.perMinute,Date.now(),this.flow.routes)
+  const income=simulate(this.state,this.flow,Date.now())
   this.save()
   if(income)this.say(tr('กลับมาแล้ว • รายได้ออฟไลน์ ','Welcome back • Offline earnings ')+ '$'+income,6000)
   window.addEventListener('pagehide',()=>this.settle())
   document.addEventListener('visibilitychange',()=>this.settle())
  }
+ unshown=0
  settle(){
-  const paid=accrue(this.state,this.flow.perMinute,Date.now(),this.flow.routes)
+  const paid=this.unshown+simulate(this.state,this.flow,Date.now())
+  this.unshown=0
   if(paid&&this.uiReady){
    const coin=this.add.text(370,168,'+$'+paid,{font:'bold 26px Arial',color:'#ffec69',stroke:'#28160c',strokeThickness:5}).setDepth(9)
    this.tweens.add({targets:coin,y:105,alpha:0,duration:1200,onComplete:()=>coin.destroy()})
@@ -558,7 +584,7 @@ class Mine extends Phaser.Scene{
  $('#plus').onclick=()=>this.zoom(1.2)
  $('#minus').onclick=()=>this.zoom(1/1.2)
  $('#focus').onclick=()=>{this.auto=true;this.ratio=1;this.resize()}
- const actions=[()=>this.mode(false),()=>this.team(),()=>this.mode(!this.buildMode),()=>this.show(tr('คู่มือโรงงาน','Factory guide'),tr('หันหัวสว่านชิดแร่ ส่งออกด้านหลัง ต่อสายพานตามลูกศรเข้าลิฟต์กลาง ถังยกส่งลง กด ↔ ก่อนวางเพื่อกลับทิศ\n\nเตาหลอมเพิ่มมูลค่า 2 เท่า ส่งออกด้านที่ใกล้ลิฟต์ ไฟไม่พอจะช้าลงทั้งโรงงาน กดแถบไฟเพื่อดูสถานะ\n\nลองสายที่สองในถ้ำคริสตัลฝั่งขวา วางสว่านชิดแร่เหล็กแล้วต่อสายพานหันซ้าย 3 เส้นถึงลิฟต์ เพิ่มเครื่องผลิตไฟและอัปเกรดลิฟต์เพื่อให้ได้เต็มกำลัง','Face the drill toward adjacent ore. Connect its back to the central lift with belts pointing along the route. Buckets feed down. Flip before placing to reverse.\n\nFurnaces double value and output toward the shaft. Low power slows all lines. Tap power to inspect.\n\nTry a second line in the right crystal cave. Put a drill against iron and three left-facing belts to the lift. Add a generator and upgrade the lift for full output.')),()=>this.shop()]
+ const actions=[()=>this.mode(false),()=>this.team(),()=>this.mode(!this.buildMode),()=>this.show(tr('คู่มือโรงงาน','Factory guide'),tr('หันหัวสว่านชิดแร่ ส่งออกด้านหลัง ต่อสายพานตามลูกศรเข้าลิฟต์กลาง ถังยกส่งลง กด ↔ ก่อนวางเพื่อกลับทิศ\n\nเตาหลอมเพิ่มมูลค่า 2 เท่า ส่งออกด้านที่ใกล้ลิฟต์ ไฟไม่พอจะช้าลงทั้งโรงงาน กดแถบไฟเพื่อดูสถานะ\n\nแต่ละเครื่องเก็บของได้ 4 ชิ้น ถ้าปลายทางเต็มจะขึ้นเครื่องหมายพัก แล้วเดินต่อเองเมื่อมีที่ว่าง ได้เงินเมื่อของถึงร้าน\n\nลองสายที่สองในถ้ำคริสตัลฝั่งขวา วางสว่านชิดแร่เหล็กแล้วต่อสายพานหันซ้าย 3 เส้นถึงลิฟต์ เพิ่มเครื่องผลิตไฟและอัปเกรดลิฟต์เพื่อให้ได้เต็มกำลัง','Face the drill toward adjacent ore. Connect its back to the central lift with belts pointing along the route. Buckets feed down. Flip before placing to reverse.\n\nFurnaces double value and output toward the shaft. Low power slows all lines. Tap power to inspect.\n\nEach machine holds 4 items. A pause mark means the next stop is full, and work resumes when space opens. You are paid when an item reaches the shop.\n\nTry a second line in the right crystal cave. Put a drill against iron and three left-facing belts to the lift. Add a generator and upgrade the lift for full output.')),()=>this.shop()]
  ;['mine','crew','build','research','collection'].forEach((k,i)=>{
  const el=document.createElement('button');el.id=k;el.innerHTML='<i data-icon="'+k+'"></i>'+tr(['เหมือง','ทีมงาน','สร้าง','คู่มือ','คลังขาย'][i],['Mine','Crew','Build','Guide','Ores'][i]);el.onclick=()=>{
  if(this.learning&&i!==3){
@@ -635,7 +661,10 @@ class Mine extends Phaser.Scene{
  }
  const item={k:p.k,x:p.x,y:p.y,flip:this.flip}
  this.settle()
- if(this.moving)Object.assign(this.moving,item)
+ if(this.moving){
+  carry(this.state,slot(this.moving),slot(item))
+  Object.assign(this.moving,item)
+ }
  else{
   const s=this.state
   if(s.stock[p.k]>0)s.stock[p.k]--
@@ -795,6 +824,7 @@ class Mine extends Phaser.Scene{
  this.step(dt,time);this.cameraStep(Math.min(1,dt*6))
  this.game.canvas.dataset.cell=String(Math.round(this.hero.x/60))
  const g=this.effects.clear()
+ this.unshown+=simulate(this.state,this.flow,Date.now())
  this.cargo();this.cues(time)
  for(const a of this.blocks.values()){
  if(!['gold','diamond'].includes(a.frame.name))continue

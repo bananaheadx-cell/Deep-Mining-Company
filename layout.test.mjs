@@ -11,7 +11,7 @@ await p.addInitScript(()=>{
  if(sessionStorage.getItem('seed'))return
  sessionStorage.setItem('seed','1')
  const s=JSON.parse(localStorage.getItem('deep-mine-v1'))
- s.cash=2000;s.crew=1;s.stamp-=60000
+ s.cash=2000;s.crew=1;s.stamp-=120000
  localStorage.setItem('deep-mine-v1',JSON.stringify(s))
 })
 await p.reload()
