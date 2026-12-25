@@ -10,6 +10,6 @@
     "build": "tsc && node build.mjs",
     "dev": "vite",
     "web": "tsc && vite build --outDir dist/web",
-    "test": "node economy.test.mjs && node test.mjs && node layout.test.mjs && node tutorial.test.mjs"
+    "test": "node economy.test.mjs && node test.mjs && node layout.test.mjs && node tutorial.test.mjs && node queue.test.mjs"
   }
 }
